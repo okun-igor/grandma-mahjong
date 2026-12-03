@@ -1,0 +1,101 @@
+:root {
+  --bg: #173d33;
+  --ink: #14202b;
+  --cream: #fbf6e6;
+  --edge: #b9a76f;
+  --select: #0b4fd6;
+  --hint: #e8590c;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+/* A felt table: lit in the middle, darker at the edges, with a faint wave
+   pattern that stays far quieter than the tiles. */
+body {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(60, 140, 110, 0.55), rgba(10, 30, 25, 0) 62%),
+    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.5) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1.5'%3E%3Ccircle cx='40' cy='40' r='38'/%3E%3Ccircle cx='40' cy='40' r='27'/%3E%3Ccircle cx='40' cy='40' r='16'/%3E%3Ccircle cx='0' cy='20' r='38'/%3E%3Ccircle cx='0' cy='20' r='27'/%3E%3Ccircle cx='0' cy='20' r='16'/%3E%3Ccircle cx='80' cy='20' r='38'/%3E%3Ccircle cx='80' cy='20' r='27'/%3E%3Ccircle cx='80' cy='20' r='16'/%3E%3C/svg%3E"),
+    var(--bg);
+  color: #fff; overflow: hidden; user-select: none;
+}
+
+.screen { height: 100%; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; flex: none; }
+header .left { font-size: 28px; font-weight: 600; }
+/* Quiet on purpose: readable if she looks for it, never asking for attention. */
+header .timer { font-size: 20px; color: #8fa89f; width: 120px; font-variant-numeric: tabular-nums; }
+main { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+.board { position: relative; flex: none; }
+
+.tile {
+  position: absolute; padding: 0; border: 2px solid #8d7f52; border-radius: 9%/7%;
+  background: var(--cream); cursor: pointer;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.9),
+    calc(var(--depth) / 2) calc(var(--depth) / 2) 0 #cfbe86,
+    var(--depth) var(--depth) 0 #9c8a55,
+    calc(var(--depth) + 3px) calc(var(--depth) + 6px) 10px rgba(0, 0, 0, 0.55);
+  transition: transform 120ms, filter 120ms, opacity 200ms;
+}
+.tile img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.tile.blocked { cursor: default; }
+.tile.free:hover { background: #fff; }
+.tile.shaded { filter: brightness(0.6) saturate(0.75); }
+.tile.selected { outline: 6px solid var(--select); outline-offset: -2px; transform: translate(-4px, -4px); background: #e3edff; }
+.tile.hint { outline: 6px solid var(--hint); outline-offset: -2px; animation: pulse 1.2s ease-in-out infinite; }
+.tile.shake { animation: shake 300ms; }
+.tile.leaving { opacity: 0; pointer-events: none; }
+.tile:focus-visible { outline: 4px dashed var(--select); }
+@keyframes pulse { 50% { outline-color: #ffd43b; } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+footer { flex: none; display: flex; gap: 20px; padding: 8px 24px 20px; }
+button { font: inherit; }
+footer button, .panel button {
+  flex: 1; font-size: 26px; font-weight: 600; line-height: 1.2; color: var(--ink);
+  background: var(--cream); border: 3px solid var(--ink); border-radius: 14px; cursor: pointer;
+}
+/* Icon above the word, with room above and below. */
+footer button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 14px 8px; }
+.icon { width: 32px; height: 32px; flex: none; }
+.panel button { min-height: 76px; }
+footer button:disabled { opacity: 0.45; cursor: default; }
+footer button:not(:disabled):hover, .panel button:hover { background: #fff; }
+.panel button.primary { background: #ffd43b; }
+
+.overlay { position: fixed; inset: 0; background: rgba(10, 25, 20, 0.6); display: flex; align-items: center; justify-content: center; z-index: 100000; }
+.panel { background: var(--cream); color: var(--ink); border-radius: 20px; padding: 36px 44px; min-width: 520px; text-align: center; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); }
+.panel h1 { font-size: 44px; margin: 0 0 12px; }
+.panel p { font-size: 30px; margin: 0 0 8px; }
+.panel .row { display: flex; gap: 20px; margin-top: 24px; }
+.panel button { padding: 0 24px; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition: none; }
+  .tile.hint, .tile.shake { animation: none; }
+}
+
+/* The white dragon's face is empty in this tile set; give it the classic blue frame. */
+.tile[aria-label="Haku"]::after { content: ""; position: absolute; inset: 13% 15%; border: 5px solid #1c3fa8; border-radius: 8%; }
+
+.panel button.choice { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 16px 14px; }
+.preview { width: 220px; height: 130px; }
+
+.debug { position: fixed; top: 10px; left: 130px; z-index: 200000; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 13px; }
+.debug button { font-size: 13px; padding: 3px 8px; border-radius: 6px; border: 1px solid #999; background: #eee; cursor: pointer; }
+
+header .timer.right { text-align: right; }
+.sound { width: 44px; height: 44px; padding: 6px; border-radius: 10px; border: 2px solid #8fa89f; background: transparent; color: #dfe9e5; cursor: pointer; }
+.sound:hover { background: rgba(255, 255, 255, 0.12); }
+.sound .icon { width: 100%; height: 100%; }
+
+.confetti { position: fixed; inset: 0; z-index: 100001; pointer-events: none; }
+.panel { animation: pop 220ms ease-out; }
+@keyframes pop { from { transform: scale(0.94); opacity: 0; } }
+.badge { display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 4px !important; padding: 8px 20px; border-radius: 999px; background: #ffd43b; font-size: 26px !important; font-weight: 600; }
+.badge .icon { width: 28px; height: 28px; fill: currentColor; }
+.stats { display: flex; gap: 20px; margin-top: 16px; }
+.stats div { flex: 1; padding: 12px; border-radius: 14px; background: #efe6c8; font-size: 22px; }
+.stats b { display: block; font-size: 40px; line-height: 1.1; }
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
