@@ -181,12 +181,21 @@ export function App() {
   const maxZ = Math.max(...layout.positions.map((p) => p.z));
   const availW = win.w - 48;
   const availH = win.h - HEADER_H - TOOLBAR_H - 24;
-  const u = Math.max(12, Math.min(availW / (layout.width + 0.8), availH / ((layout.height * 4) / 3 + 0.8)));
+  // What the tiles really cover, in units of u: upper levels are shifted up-left by LIFT each.
+  const LIFT = 0.28;
+  const offs = layout.positions.map((p) => (maxZ - p.z) * LIFT);
+  const minX = Math.min(...layout.positions.map((p, i) => p.x + offs[i]));
+  const minY = Math.min(...layout.positions.map((p, i) => (p.y * 4) / 3 + offs[i]));
+  const spanX = Math.max(...layout.positions.map((p, i) => p.x + 2 + offs[i])) - minX;
+  const spanY = Math.max(...layout.positions.map((p, i) => ((p.y + 2) * 4) / 3 + offs[i])) - minY;
+  // The side edge (depth) is drawn outside the tile, so it comes off the room first.
+  const rough = Math.min(availW / (spanX + 0.17), availH / (spanY + 0.17));
+  const depth = Math.max(4, Math.round(rough * 0.17));
+  const u = Math.max(12, Math.min((availW - depth) / spanX, (availH - depth) / spanY));
   const v = (u * 4) / 3;
-  const lift = u * 0.28;
-  const depth = Math.max(4, Math.round(u * 0.17));
-  const boardW = layout.width * u + maxZ * lift + depth;
-  const boardH = layout.height * v + maxZ * lift + depth;
+  const lift = u * LIFT;
+  const boardW = spanX * u + depth;
+  const boardH = spanY * u + depth;
 
   const has = (i: number) => game.tiles[i] !== null;
   const tile = (i: number, kind: string, extra: string, onClick?: () => void) => {
@@ -196,8 +205,8 @@ export function App() {
         key={`${i}-${extra.includes("leaving") ? "x" : "t"}`}
         class={`tile ${extra}`}
         style={{
-          left: `${p.x * u + (maxZ - p.z) * lift}px`,
-          top: `${p.y * v + (maxZ - p.z) * lift}px`,
+          left: `${(p.x - minX) * u + (maxZ - p.z) * lift}px`,
+          top: `${p.y * v + (maxZ - p.z) * lift - minY * u}px`,
           width: `${2 * u}px`,
           height: `${2 * v}px`,
           zIndex: p.z * 1000 + p.y * 30 + p.x,
