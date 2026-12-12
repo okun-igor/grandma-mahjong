@@ -40,7 +40,7 @@ In (v1):
 - 3–4 original layouts of 72–108 tiles, at most 4 levels high, sized so tiles stay large.
 - Every deal is solvable.
 - Select, match, undo (unlimited), hint, shuffle when stuck, new game, win screen.
-- Blocked tiles slightly shaded, so free tiles are easier to see without the game playing itself (see §6).
+- Blocked tiles look the same as free ones: she found the shaded version too easy (December 2026).
 - A quiet game timer (see §7).
 - Soft, soothing sound effects, no music (see §9a).
 - Auto-save after every move; reopening continues the same game.
@@ -98,7 +98,7 @@ The recorded order is a winning line, so every deal can be won. The generator is
 - **Fit to window.** Board scale is computed from the window size and the layout's bounds, so the board fills the window under the toolbar. Target: tiles at least 70 px wide in a 1280×720 window. Layouts are chosen to make that possible.
 - **Stacking.** Higher levels drawn with a small offset up-left and a soft shadow so height reads clearly.
 - **Tile faces.** Original SVG artwork, drawn for weak eyesight: thick strokes, few details, one strong colour per suit (and different shapes, so colour isn't the only cue), and a large Arabic numeral in the corner of suit tiles. No dependence on Chinese fonts: every symbol is a path.
-- **States.** Free: full colour. Blocked: a light shade (about 15% darker, symbols still fully readable), not greyed out. Selected: lifted, thick dark-blue outline. Hint: both tiles pulse slowly. Removed pair: fades out in 200 ms (no motion if Windows has "reduce animations" on).
+- **States.** Free: full colour. Blocked: looks the same as free (the shade was removed in December 2026, she found it too easy). Selected: lifted, thick dark-blue outline. Hint: both tiles pulse slowly. Removed pair: fades out in 200 ms (no motion if Windows has "reduce animations" on).
 - **Why shade, and why only lightly.** Shading blocked tiles does make the game easier, but it removes the part that is hardest for weak eyes (judging which stacked tile is free) and keeps the part that is the real game: choosing which of several matches to take so you don't get stuck later. A light shade is a cue, not an answer. If it feels too easy for her, `?shade=off` turns it off (see §8); Phase 5 checks this with her.
 
 ## 7. Screen and controls
@@ -112,7 +112,7 @@ One screen: the board, and a toolbar along the bottom with four large buttons (i
 | Перемешать | Shuffle remaining tiles (solvable) |
 | Новая игра | Start a new deal, after a one-click "Начать новую игру?" confirmation with two big buttons |
 
-Above the board, one line in large text: "Осталось пар: 24". In the top-right corner, a small speaker button that turns sound on or off (the only toggle in the game).
+Above the board, one line in large text: "Готово: 45%", and on the left a countdown of the time limit (10 minutes by default, changed in the new game dialog, "Без ограничения" turns it off). In the top-right corner, a small speaker button that turns sound on or off (the only toggle in the game).
 
 **Timer.** Counts up, top-left, in a smaller, low-contrast grey ("12:34"), with no clock icon, ticking animation or colour change. It pauses when the window is minimised or in the background, and after 2 minutes without a click (resumes on the next click), so a tea break doesn't count. Undo and shuffle don't add time. It's saved with the game and shown once, clearly, on the win screen.
 
@@ -126,7 +126,7 @@ Above the board, one line in large text: "Осталось пар: 24". In the t
 - After every move, the game state (layout, seed, tiles, history, elapsed time) and the sound on/off choice are written to `localStorage` under one versioned key. It's a few KB.
 - On launch, a saved unfinished game opens straight away; otherwise a new one starts. There is no "continue?" question.
 - Save format carries a version number; a future version migrates old saves or, if it can't, starts a fresh game rather than crashing.
-- Hidden URL parameters for Igor (read once, stored with the save): `?layout=<id>` to force a layout, `?size=large|xl` to scale tiles up further, `?shade=off` to stop shading blocked tiles, `?timer=off` to hide the timer.
+- Hidden URL parameters for Igor (read once, stored with the save): `?layout=<id>` to force a layout, `?size=large|xl` to scale tiles up further, `?timer=off` to hide the timer.
 - Risk: if someone clears Edge's site data, the current game is lost. Acceptable; nothing else is stored.
 
 ## 9. Accessibility

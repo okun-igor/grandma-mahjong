@@ -79,6 +79,20 @@ export const sfx = {
   shuffle() {
     for (let i = 0; i < 8; i++) knock(i * 0.06 + Math.random() * 0.02, 900 + Math.random() * 900, 0.3, 0.05);
   },
+  /** Two calm bell notes: one minute left. */
+  warning() {
+    [880, 659.25].forEach((f, i) => {
+      tone(i * 0.28, f, 0.2, 0.9);
+      tone(i * 0.28, f * 2, 0.04, 0.5, "triangle");
+    });
+  },
+  /** Three quick, bright rings: fifteen seconds left. */
+  urgent() {
+    for (let i = 0; i < 3; i++) {
+      tone(i * 0.16, 1318.5, 0.28, 0.3, "triangle");
+      tone(i * 0.16, 1760, 0.14, 0.25);
+    }
+  },
   win() {
     [523.25, 659.25, 783.99].forEach((f, i) => {
       tone(i * 0.22, f, 0.16, 1.4);

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { canUndo, isStuck, isWon, newGame, select, shuffle, tilesLeft, undo, type GameState } from "./engine/game";
 import { deal } from "./engine/generator";
-import { isFree, LAYOUTS, layoutById } from "./engine/layout";
+import { LAYOUTS, layoutById } from "./engine/layout";
 import { availableMatches, hint } from "./engine/solver";
-import { loadSave, storeSave } from "./storage";
+import { LIMITS, loadSave, storeSave } from "./storage";
 import { Icon, LayoutPreview } from "./ui";
 import { Confetti } from "./Confetti";
 import { setSoundEnabled, sfx } from "./sound";
@@ -52,6 +52,11 @@ export function App() {
   const [choosing, setChoosing] = useState(false);
   const [sound, setSound] = useState(settings.sound);
   const [wins, setWins] = useState(initial.wins);
+  /** Minutes for the next game (0 = no limit), and the limit of this one. */
+  const [limitMin, setLimitMin] = useState(settings.limitMin);
+  const [limitMs, setLimitMs] = useState<number | null>(
+    () => (initial.game ? initial.limitMs : settings.limitMin * 60000 || null),
+  );
   /** True while the debug bar is showing a win that wasn't played. */
   const [simulatedWin, setSimulatedWin] = useState(false);
   setSoundEnabled(sound);
@@ -60,23 +65,39 @@ export function App() {
 
   const layout = layoutById(game.layoutId);
   const won = isWon(game);
-  const stuck = !won && isStuck(game);
+  const limit = settings.timer ? limitMs : null;
+  const timeUp = !won && limit !== null && elapsedMs >= limit;
+  /** The last minute: the clock turns yellow and a bell rings once. */
+  const low = !won && !timeUp && limit !== null && limit - elapsedMs <= 60000;
+  /** The last fifteen seconds: the clock turns red and a sharper bell rings. */
+  const critical = low && limit - elapsedMs <= 15000;
+  const stuck = !won && !timeUp && isStuck(game);
+  const total = game.tiles.length;
+  const percent = Math.floor(((total - tilesLeft(game)) / total) * 100);
 
   // Save after every change, so reopening continues the same game.
   useEffect(
-    () => storeSave({ v: 1, game, elapsedMs, settings: { ...settings, sound }, wins }),
-    [game, elapsedMs, sound, wins],
+    () => storeSave({ v: 1, game, elapsedMs, limitMs, settings: { ...settings, sound, limitMin }, wins }),
+    [game, elapsedMs, limitMs, limitMin, sound, wins],
   );
 
   // The timer only runs while she is actually playing.
   useEffect(() => {
-    if (won) return;
+    if (won || timeUp) return;
     const id = setInterval(() => {
       const active = document.visibilityState === "visible" && Date.now() - lastActivity.current < IDLE_MS;
       if (active) setElapsedMs((ms) => ms + 1000);
     }, 1000);
     return () => clearInterval(id);
-  }, [won]);
+  }, [won, timeUp]);
+
+  useEffect(() => {
+    if (timeUp) sfx.blocked();
+  }, [timeUp]);
+  useEffect(() => {
+    if (critical) sfx.urgent();
+    else if (low) sfx.warning();
+  }, [low, critical]);
 
   useEffect(() => {
     const touch = () => (lastActivity.current = Date.now());
@@ -85,6 +106,7 @@ export function App() {
   }, []);
 
   const clickTile = (i: number) => {
+    if (timeUp) return;
     const { state, result } = select(game, i);
     setHintPair([]);
     if (result === "blocked") {
@@ -114,6 +136,7 @@ export function App() {
     setGame(undo(game));
   };
   const doHint = () => {
+    if (won || stuck || timeUp) return;
     sfx.tap();
     setHintPair(hint(layout, game.tiles) ?? []);
   };
@@ -128,8 +151,17 @@ export function App() {
     setSimulatedWin(false);
     setHintPair([]);
     setElapsedMs(0);
+    setLimitMs(limitMin * 60000 || null);
     sfx.shuffle();
     setGame(newGame(layoutId, newSeed()));
+  };
+
+  // Jump the clock to just before a warning, to hear and see it (debug only).
+  const timeLeft = (ms: number) => {
+    setChoosing(false);
+    lastActivity.current = Date.now();
+    setLimitMs(600000);
+    setElapsedMs(600000 - ms);
   };
 
   // Jump straight to a state of the game, to see how it looks (debug only).
@@ -197,7 +229,6 @@ export function App() {
   const boardW = spanX * u + depth;
   const boardH = spanY * u + depth;
 
-  const has = (i: number) => game.tiles[i] !== null;
   const tile = (i: number, kind: string, extra: string, onClick?: () => void) => {
     const p = layout.positions[i];
     return (
@@ -221,6 +252,7 @@ export function App() {
     );
   };
 
+  const limitAt = LIMITS.indexOf(limitMin);
   const canShuffle = stuck && shuffle(game) !== game;
   const stats = winStats(simulatedWin ? [...wins, Date.now()] : wins);
 
@@ -233,12 +265,16 @@ export function App() {
           <button onClick={() => simulate("won")}>Won</button>
           <button onClick={() => simulate("stuckShuffle")}>Stuck</button>
           <button onClick={() => simulate("stuckUndo")}>Stuck, undo only</button>
+          <button onClick={() => timeLeft(65000)}>1:05 left</button>
+          <button onClick={() => timeLeft(20000)}>20 s left</button>
           <button onClick={() => setChoosing(true)}>Layout chooser</button>
         </div>
       )}
       <header style={{ height: `${HEADER_H}px` }}>
-        <span class="timer">{settings.timer ? clock(elapsedMs) : ""}</span>
-        <span class="left">Осталось пар: {tilesLeft(game) / 2}</span>
+        <span class={`timer ${limit !== null ? "countdown" : ""} ${critical || timeUp ? "critical" : low ? "low" : ""}`}>
+          {settings.timer ? clock(limit !== null ? Math.max(0, limit - elapsedMs) : elapsedMs) : ""}
+        </span>
+        <span class="left">Готово: {percent}%</span>
         <span class="timer right">
           <button class="sound" onClick={() => setSound(!sound)} aria-label={sound ? "Выключить звук" : "Включить звук"} aria-pressed={sound}>
             <Icon name={sound ? "soundOn" : "soundOff"} />
@@ -250,9 +286,7 @@ export function App() {
         <div class="board" style={{ width: `${boardW}px`, height: `${boardH}px` }}>
           {game.tiles.map((kind, i) => {
             if (kind === null) return null;
-            const free = isFree(layout, has, i);
             const cls = [
-              free ? "free" : settings.shade ? "blocked shaded" : "blocked",
               game.selected === i ? "selected" : "",
               hintPair.includes(i) ? "hint" : "",
               shake === i ? "shake" : "",
@@ -265,7 +299,7 @@ export function App() {
 
       <footer style={{ height: `${TOOLBAR_H}px` }}>
         <button onClick={doUndo} disabled={!canUndo(game)}><Icon name="undo" />Отменить</button>
-        <button onClick={doHint} disabled={won || stuck}><Icon name="hint" />Подсказка</button>
+        <button onClick={doHint} disabled={won || stuck || timeUp}><Icon name="hint" />Подсказка</button>
         <button onClick={doShuffle} disabled={won || tilesLeft(game) < 4}><Icon name="shuffle" />Перемешать</button>
         <button onClick={() => setChoosing(true)}><Icon name="plus" />Новая игра</button>
       </footer>
@@ -282,6 +316,18 @@ export function App() {
               <div>Побед всего<b>{stats.total}</b></div>
             </div>
             <div class="row"><button class="primary" onClick={() => setChoosing(true)}>Новая игра</button></div>
+          </div>
+        </div>
+      )}
+      {timeUp && !choosing && (
+        <div class="overlay">
+          <div class="panel" role="dialog" aria-label="Время вышло">
+            <h1>Время вышло</h1>
+            <p>Готово: {percent}%</p>
+            <div class="row">
+              <button class="primary" onClick={() => setChoosing(true)}>Новая игра</button>
+              <button onClick={() => setLimitMs(null)}>Доиграть без времени</button>
+            </div>
           </div>
         </div>
       )}
@@ -309,7 +355,13 @@ export function App() {
                 </button>
               ))}
             </div>
-            {!won && (
+            <p class="limit-label">Время на игру</p>
+            <div class="stepper">
+              <button onClick={() => setLimitMin(LIMITS[limitAt - 1])} disabled={limitAt <= 0} aria-label="Меньше времени">−</button>
+              <b>{limitMin ? `${limitMin} мин` : "Без ограничения"}</b>
+              <button onClick={() => setLimitMin(LIMITS[limitAt + 1])} disabled={limitAt >= LIMITS.length - 1} aria-label="Больше времени">+</button>
+            </div>
+            {!won && !timeUp && (
               <div class="row"><button onClick={() => setChoosing(false)}>Продолжить эту игру</button></div>
             )}
           </div>

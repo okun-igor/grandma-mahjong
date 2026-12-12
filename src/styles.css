@@ -39,9 +39,6 @@ main { flex: 1; display: flex; align-items: center; justify-content: center; min
   transition: transform 120ms, filter 120ms, opacity 200ms;
 }
 .tile img { width: 100%; height: 100%; display: block; pointer-events: none; }
-.tile.blocked { cursor: default; }
-.tile.free:hover { background: #fff; }
-.tile.shaded { filter: brightness(0.6) saturate(0.75); }
 .tile.selected { outline: 6px solid var(--select); outline-offset: -2px; transform: translate(-4px, -4px); background: #e3edff; }
 .tile.hint { outline: 6px solid var(--hint); outline-offset: -2px; animation: pulse 1.2s ease-in-out infinite; }
 .tile.shake { animation: shake 300ms; }
@@ -85,6 +82,15 @@ footer button:not(:disabled):hover, .panel button:hover { background: #fff; }
 .debug { position: fixed; top: 10px; left: 130px; z-index: 200000; display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 13px; }
 .debug button { font-size: 13px; padding: 3px 8px; border-radius: 6px; border: 1px solid #999; background: #eee; cursor: pointer; }
 
+/* With a time limit the clock matters, so it is as loud as the progress. */
+header .timer.countdown { font-size: 28px; font-weight: 600; color: #fff; }
+header .timer.countdown.low { color: #ffd43b; }
+header .timer.countdown.critical { color: #ff6b6b; }
+.panel .limit-label { margin-top: 28px; font-size: 26px; }
+.stepper { display: flex; align-items: center; gap: 20px; margin-top: 8px; }
+.stepper b { flex: 1; font-size: 30px; }
+.panel .stepper button { flex: none; width: 96px; font-size: 44px; padding: 0; }
+.panel button:disabled { opacity: 0.45; cursor: default; }
 header .timer.right { text-align: right; }
 .sound { width: 44px; height: 44px; padding: 6px; border-radius: 10px; border: 2px solid #8fa89f; background: transparent; color: #dfe9e5; cursor: pointer; }
 .sound:hover { background: rgba(255, 255, 255, 0.12); }
